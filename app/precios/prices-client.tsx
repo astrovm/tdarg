@@ -49,7 +49,7 @@ const INGREDIENT_ORDER = [
   "armodafinilo",
   "bupropion",
 ];
-const NO_MEDICATIONS: Medication[] = [];
+const ALL = "all";
 
 // Price with the PMO's 40% discount (Res. 310/2004), shown for every
 // medication as an estimate
@@ -177,8 +177,8 @@ function sortIngredientGroups(entries: Array<[string, Medication[]]>) {
 
 export function PricesClient({ initial }: { initial: PriceSnapshot }) {
   const [query, setQuery] = useState("");
-  const [ingredient, setIngredient] = useState("all");
-  const [dose, setDose] = useState("all");
+  const [ingredient, setIngredient] = useState(ALL);
+  const [dose, setDose] = useState(ALL);
   const [sortOrder, setSortOrder] = useState<SortOrder>("price");
   const { data: medications, updatedAt, stale, loading } =
     useLivePrices(initial);
@@ -188,9 +188,8 @@ export function PricesClient({ initial }: { initial: PriceSnapshot }) {
     return new Map(sortIngredientGroups(Object.entries({ ...stimulants, ...nonStimulants, ...offLabel })));
   }, [medications]);
 
-  const byIngredient = ingredient === "all"
-    ? medications
-    : medicationsByIngredient.get(ingredient) ?? NO_MEDICATIONS;
+  const selectedMedications = medicationsByIngredient.get(ingredient);
+  const byIngredient = selectedMedications ?? medications;
 
   const availableDoses = useMemo(() => {
     const values = new Set<number>();
@@ -201,7 +200,7 @@ export function PricesClient({ initial }: { initial: PriceSnapshot }) {
     return [...values].sort((a, b) => a - b);
   }, [byIngredient]);
 
-  const activeDose = availableDoses.includes(Number(dose)) ? dose : "all";
+  const activeDose = availableDoses.includes(Number(dose)) ? dose : ALL;
 
   const grouped = useMemo(() => {
     const queryLower = query.trim().toLowerCase();
@@ -212,7 +211,7 @@ export function PricesClient({ initial }: { initial: PriceSnapshot }) {
         med.brand.toLowerCase().includes(queryLower) ||
         med.laboratory.toLowerCase().includes(queryLower);
       const matchesDose =
-        activeDose === "all" || extractMg(med.strength) === Number(activeDose);
+        activeDose === ALL || extractMg(med.strength) === Number(activeDose);
       return matchesQuery && matchesDose;
     });
 
@@ -245,19 +244,19 @@ export function PricesClient({ initial }: { initial: PriceSnapshot }) {
 
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Select
-            value={ingredient}
+            value={selectedMedications ? ingredient : ALL}
             onValueChange={(value) => {
               // A dose picked for another medication would otherwise stay
               // hidden and come back when switching to all medications
               setIngredient(value);
-              setDose("all");
+              setDose(ALL);
             }}
           >
             <SelectTrigger className="col-span-2 h-10 rounded-lg sm:col-span-1" aria-label="Medicamento">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos los medicamentos</SelectItem>
+              <SelectItem value={ALL}>Todos los medicamentos</SelectItem>
               {Array.from(medicationsByIngredient.keys(), (key) => (
                 <SelectItem key={key} value={key} className="capitalize">
                   {key}
@@ -270,7 +269,7 @@ export function PricesClient({ initial }: { initial: PriceSnapshot }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas las dosis</SelectItem>
+              <SelectItem value={ALL}>Todas las dosis</SelectItem>
               {availableDoses.map((mg) => (
                 <SelectItem key={mg} value={String(mg)}>
                   {mg} mg

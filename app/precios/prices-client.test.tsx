@@ -148,6 +148,25 @@ describe("PricesClient", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(refreshed.data.length);
   });
 
+  test("updates the ingredient options and falls back to all when the selected ingredient is gone", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PricesClient initial={SNAPSHOT} />);
+
+    await choose(user, "Medicamento", "modafinilo");
+    expect(brandsIn("modafinilo")).toEqual(["Modialex 100 mg"]);
+
+    const refreshed = { ...SNAPSHOT, data: MEDICATIONS.filter((med) => med.name !== "modafinilo") };
+    rerender(<PricesClient initial={refreshed} />);
+
+    const ingredient = screen.getByRole("combobox", { name: "Medicamento" });
+    expect(ingredient.textContent).toBe("Todos los medicamentos");
+    expect(screen.getAllByRole("listitem")).toHaveLength(refreshed.data.length);
+
+    await user.click(ingredient);
+    expect(Boolean(screen.queryByRole("option", { name: "modafinilo" }))).toBe(false);
+    expect(screen.getByRole("option", { name: "armodafinilo" }).textContent).toBe("armodafinilo");
+  });
+
   test("orders ingredients and offers only distinct numeric doses", async () => {
     render(<PricesClient initial={{
       ...SNAPSHOT,
