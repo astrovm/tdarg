@@ -32,6 +32,9 @@ describe("parsePhones", () => {
 
   test("returns no numbers for a placeholder", () => {
     expect(parsePhones("Consultar")).toEqual([]);
+    expect(parsePhones("")).toEqual([]);
+    expect(parsePhones(null)).toEqual([]);
+    expect(parsePhones(undefined)).toEqual([]);
   });
 });
 

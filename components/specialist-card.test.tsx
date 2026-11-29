@@ -71,6 +71,11 @@ describe("SpecialistCard", () => {
     expect(article.getAllByText("Hospital de Ejemplo")).toHaveLength(1);
   });
 
+  test("omits a generic hospital name that only repeats the provider type", () => {
+    const article = card({ type: "hospital", hospital: "Hospital" });
+    expect(article.queryAllByText("Hospital")).toHaveLength(0);
+  });
+
   test.each(["Clínica-Solo niños", "Clínica  -   Solo niños"])("separates the children-only note from the clinic name (%s)", (hospital) => {
     const article = card({ hospital });
     expect(article.getByText("Clínica").textContent).toBe("Clínica");

@@ -23,7 +23,7 @@ export function isPlaceholder(value?: string | null): boolean {
 }
 
 export function parsePhones(value?: string | null): Phone[] {
-  if (value == null || isPlaceholder(value)) {
+  if (value == null) {
     return [];
   }
 
