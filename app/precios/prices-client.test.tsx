@@ -68,6 +68,7 @@ describe("PricesClient", () => {
       "Uso off-label",
     ]);
     expect(brandsIn("metilfenidato")).toEqual(["Ritalina 10 mg", "Concerta 54 mg"]);
+    expect(screen.getByRole("combobox", { name: "Ordenar por" }).textContent).toBe("Menor precio");
     const source = screen.getByRole("link", { name: "Alfa Beta" });
     expect(source.getAttribute("href")).toBe("https://www.alfabeta.net/precio/");
     expect(source.parentElement!.textContent).toBe("Precios de Alfa Beta, 26/9/2026, 10:05");
@@ -133,6 +134,20 @@ describe("PricesClient", () => {
     expect(Boolean(screen.queryByRole("heading", { name: "armodafinilo" }))).toBe(false);
   });
 
+  test("shows all available doses when refreshed prices no longer have the selected dose", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PricesClient initial={SNAPSHOT} />);
+
+    await choose(user, "Dosis", "50 mg");
+    expect(brandsIn("lisdexanfetamina")).toEqual(["Ludoxa 50 mg"]);
+
+    const refreshed = { ...SNAPSHOT, data: MEDICATIONS.filter((med) => med.strength !== "50 mg") };
+    rerender(<PricesClient initial={refreshed} />);
+
+    expect(screen.getByRole("combobox", { name: "Dosis" }).textContent).toBe("Todas las dosis");
+    expect(screen.getAllByRole("listitem")).toHaveLength(refreshed.data.length);
+  });
+
   test("orders ingredients and offers only distinct numeric doses", async () => {
     render(<PricesClient initial={{
       ...SNAPSHOT,
@@ -180,9 +195,9 @@ describe("PricesClient", () => {
       ...SNAPSHOT,
       data: [
         medication({ code: "1", brand: "ZETA", strength: "10 mg", price: 100 }),
-        medication({ code: "2", brand: "ÁLAMO", strength: "50 mg", price: 15000, presentation: "x 30" }),
+        medication({ code: "2", brand: "ALAMO", strength: "50 mg", price: 15000, presentation: "x 30" }),
         medication({ code: "3", brand: "BETA", strength: "10 mg", price: 3000, presentation: "x 30" }),
-        medication({ code: "4", brand: "ALAMO", strength: "30 mg", price: 9000, presentation: "x 30" }),
+        medication({ code: "4", brand: "ÁLAMO", strength: "30 mg", price: 9000, presentation: "x 30" }),
         medication({ code: "5", brand: "DELTA", strength: "10 mg", price: 1500, presentation: "x 30" }),
         medication({ code: "6", brand: "ALAMO", strength: "Sin dosis", price: 200 }),
       ],
@@ -190,12 +205,12 @@ describe("PricesClient", () => {
 
     await choose(user, "Ordenar por", "Menor precio por mg");
     expect(brandsIn("lisdexanfetamina")).toEqual([
-      "Delta 10 mg", "Alamo 30 mg", "Álamo 50 mg", "Beta 10 mg", "Alamo Sin dosis", "Zeta 10 mg",
+      "Delta 10 mg", "Álamo 30 mg", "Alamo 50 mg", "Beta 10 mg", "Alamo Sin dosis", "Zeta 10 mg",
     ]);
 
     await choose(user, "Ordenar por", "Nombre");
     expect(brandsIn("lisdexanfetamina")).toEqual([
-      "Alamo Sin dosis", "Alamo 30 mg", "Álamo 50 mg", "Beta 10 mg", "Delta 10 mg", "Zeta 10 mg",
+      "Alamo Sin dosis", "Álamo 30 mg", "Alamo 50 mg", "Beta 10 mg", "Delta 10 mg", "Zeta 10 mg",
     ]);
   });
 

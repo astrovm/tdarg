@@ -41,6 +41,7 @@ const SORT_LABELS: Record<SortOrder, string> = {
 };
 
 const INGREDIENT_ORDER = [
+  // Stryker disable next-line StringLiteral: Removing this first key gives it index -1, which still sorts first.
   "lisdexanfetamina",
   "metilfenidato",
   "atomoxetina",

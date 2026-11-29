@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 import { References } from "./references";
 
@@ -24,8 +24,10 @@ describe("References", () => {
     expect(screen.getByText("2 documentos")).toBeDefined();
     expect(screen.getByText("Pérez.")).toBeDefined();
     expect(screen.getByText("(2024)")).toBeDefined();
-    expect(screen.getByText("Revisión clínica")).toBeDefined();
-    expect(screen.getAllByRole("listitem").map((ref) => ref.id)).toEqual(["ref-1", "ref-2"]);
+    const [clinicalGuide, internalDocument] = screen.getAllByRole("listitem");
+    expect([clinicalGuide.id, internalDocument.id]).toEqual(["ref-1", "ref-2"]);
+    expect(within(clinicalGuide).getByRole("paragraph").textContent).toBe("Revisión clínica");
+    expect(within(internalDocument).queryAllByRole("paragraph")).toHaveLength(0);
     const links = screen.getAllByRole("link", { name: "Ver documento" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["https://example.org/guia"]);
   });
