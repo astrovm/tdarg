@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import * as server from "@/lib/medications/server";
 import { medication } from "@/test/fixtures";
+import { Inter } from "@/test/next-font";
 
 import { metadata as comorbiditiesMetadata } from "./comorbilidades/layout";
 import { metadata as diagnosisMetadata } from "./diagnostico/layout";
@@ -30,6 +31,10 @@ afterEach(() => {
 });
 
 describe("RootLayout", () => {
+  test("preloads the Latin Inter subset", () => {
+    expect(Inter.mock.calls).toEqual([[{ subsets: ["latin"], preload: true }]]);
+  });
+
   test("renders the page inside the theme provider with the footer", () => {
     const html = renderToStaticMarkup(
       <RootLayout>
@@ -150,13 +155,24 @@ describe("LegislationPage", () => {
     expect(within(lists[2]).getAllByRole("listitem").map((item) => item.id)).toEqual(
       Array.from({ length: 9 }, (_, i) => `ref-${i + 1}`),
     );
-    const sources = within(lists[2]).getAllByRole("link", { name: "Ver documento" });
-    expect(sources).toHaveLength(9);
-    expect(sources.map((link) => new URL(link.getAttribute("href") ?? "", "https://tdarg.com.ar").hostname)).toEqual([
-      "servicios.infoleg.gob.ar", "servicios.infoleg.gob.ar", "servicios.infoleg.gob.ar", "servicios.infoleg.gob.ar",
-      "www.argentina.gob.ar", "www.argentina.gob.ar", "normas.gba.gob.ar",
-      "boletinoficial.buenosaires.gob.ar", "www.argentina.gob.ar",
-    ]);
+    const references = within(lists[2]).getAllByRole("listitem");
+    const expectedSources = [
+      ["Ley 19.303 - Psicotrópicos", "https://servicios.infoleg.gob.ar/infolegInternet/anexos/20000-24999/20966/texact.htm"],
+      ["Ley 27.553 - Recetas electrónicas o digitales", "https://servicios.infoleg.gob.ar/infolegInternet/anexos/340000-344999/340919/texact.htm"],
+      ["Decreto 98/2023 - Reglamentación Ley 27.553", "https://servicios.infoleg.gob.ar/infolegInternet/anexos/380000-384999/380005/norma.htm"],
+      ["Decreto 345/2024 - Receta electrónica", "https://servicios.infoleg.gob.ar/infolegInternet/anexos/395000-399999/398297/norma.htm"],
+      ["Resolución 2214/2025 - Receta electrónica", "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-2214-2025-415349/texto"],
+      ["Disposición 1/2025 - Sistemas de información sanitaria", "https://www.argentina.gob.ar/normativa/nacional/disposici%C3%B3n-1-2025-415504/texto"],
+      ["PBA Resolución 140/2025", "https://normas.gba.gob.ar/documentos/BMaJDOca.pdf"],
+      ["CABA Ley 6439", "https://boletinoficial.buenosaires.gob.ar/normativaba/norma/564546"],
+      ["Resolución 310/2004 - Cobertura de medicamentos", "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-310-2004-94218/texto"],
+    ];
+
+    for (const [index, [title, url]] of expectedSources.entries()) {
+      const reference = within(references[index]);
+      expect(reference.getByText(title).textContent).toBe(title);
+      expect(reference.getByRole("link", { name: "Ver documento" }).getAttribute("href")).toBe(url);
+    }
   });
 });
 

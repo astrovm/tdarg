@@ -58,6 +58,7 @@ export function StepGuideLayout({
   const isLast = currentStep === steps.length;
   const [primaryAction, ...otherActions] = finalActions;
 
+  // Stryker disable StringLiteral: The string expressions below are Tailwind classes, except aria-current.
   return (
     <div className="min-h-screen bg-muted/30">
       <Header />
@@ -73,7 +74,10 @@ export function StepGuideLayout({
                   <button
                     type="button"
                     onClick={() => goTo(step.id)}
-                    aria-current={isActive ? "step" : undefined}
+                    aria-current={
+                      // Stryker restore next-line StringLiteral
+                      isActive ? "step" : undefined
+                    }
                     className={cn(
                       "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border py-2 pl-2 pr-4 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                       isActive

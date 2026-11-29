@@ -167,6 +167,33 @@ describe("PricesClient", () => {
     expect(screen.getByRole("option", { name: "armodafinilo" }).textContent).toBe("armodafinilo");
   });
 
+  test("clears both filters when the selected ingredient disappears, even if its dose is still available", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PricesClient initial={SNAPSHOT} />);
+    const refreshed = {
+      ...SNAPSHOT,
+      data: [
+        medication({ code: "9", name: "metilfenidato", brand: "Rubifen", strength: "30 mg", price: 80000 }),
+        MEDICATIONS[2],
+      ],
+    };
+
+    await choose(user, "Medicamento", "lisdexanfetamina");
+    await choose(user, "Dosis", "30 mg");
+    expect(brandsIn("lisdexanfetamina")).toEqual(["Ludoxa 30 mg"]);
+
+    rerender(<PricesClient initial={refreshed} />);
+    expect(screen.getByRole("combobox", { name: "Medicamento" }).textContent).toBe("Todos los medicamentos");
+    expect(screen.getByRole("combobox", { name: "Dosis" }).textContent).toBe("Todas las dosis");
+    expect(brandsIn("metilfenidato")).toEqual(["Rubifen 30 mg", "Concerta 54 mg"]);
+
+    rerender(<PricesClient initial={SNAPSHOT} />);
+    expect(screen.getByRole("combobox", { name: "Medicamento" }).textContent).toBe("Todos los medicamentos");
+    expect(screen.getByRole("combobox", { name: "Dosis" }).textContent).toBe("Todas las dosis");
+    expect(brandsIn("lisdexanfetamina")).toEqual(["Ludoxa 30 mg", "Ludoxa 50 mg"]);
+    expect(screen.getAllByRole("listitem")).toHaveLength(MEDICATIONS.length);
+  });
+
   test("orders ingredients and offers only distinct numeric doses", async () => {
     render(<PricesClient initial={{
       ...SNAPSHOT,

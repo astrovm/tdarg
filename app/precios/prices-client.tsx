@@ -189,6 +189,11 @@ export function PricesClient({ initial }: { initial: PriceSnapshot }) {
   }, [medications]);
 
   const selectedMedications = medicationsByIngredient.get(ingredient);
+  if (ingredient !== ALL && selectedMedications === undefined) {
+    // Reset before React commits this render, even if another ingredient has the same dose.
+    setIngredient(ALL);
+    setDose(ALL);
+  }
   const byIngredient = selectedMedications ?? medications;
 
   const availableDoses = useMemo(() => {
@@ -244,7 +249,7 @@ export function PricesClient({ initial }: { initial: PriceSnapshot }) {
 
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Select
-            value={selectedMedications ? ingredient : ALL}
+            value={ingredient}
             onValueChange={(value) => {
               // A dose picked for another medication would otherwise stay
               // hidden and come back when switching to all medications

@@ -5,8 +5,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Footer } from "@/components/footer";
 
-// Stryker disable next-line ObjectLiteral, ArrayDeclaration, StringLiteral: Font subset is visual build config and the compiler is not used in unit tests.
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], preload: true });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://tdarg.com.ar"),
