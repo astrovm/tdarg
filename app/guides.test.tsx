@@ -12,22 +12,24 @@ afterEach(() => {
 });
 
 describe.each([
-  ["DiagnosisPage", DiagnosisPage, "Cómo se diagnostica el TDAH"],
-  ["TreatmentsPage", TreatmentsPage, "Tratamientos para TDAH"],
-  ["ComorbiditiesPage", ComorbiditiesPage, "TDAH y comorbilidades"],
-])("%s", (_, Page, title) => {
+  ["DiagnosisPage", DiagnosisPage, "Cómo se diagnostica el TDAH", 4],
+  ["TreatmentsPage", TreatmentsPage, "Tratamientos para TDAH", 4],
+  ["ComorbiditiesPage", ComorbiditiesPage, "TDAH y comorbilidades", 5],
+])("%s", (_, Page, title, stepCount) => {
   test("walks through every step to the final actions", async () => {
     const user = userEvent.setup();
     render(<Page />);
 
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeDefined();
-    const steps = screen.getAllByRole("button").filter((b) => b.closest("nav ol"));
+    const navigation = within(screen.getByRole("navigation", { name: "Pasos de la guía" }));
+    const steps = navigation.queryAllByRole("button");
+    expect(steps.length).toBe(stepCount);
     for (let i = 1; i < steps.length; i++) {
       await user.click(screen.getByRole("button", { name: /Siguiente/ }));
       expect(steps[i].getAttribute("aria-current")).toBe("step");
     }
 
-    expect(screen.queryByRole("button", { name: /Siguiente/ })).toBeNull();
+    expect(screen.queryAllByRole("button", { name: /Siguiente/ }).length).toBe(0);
     expect(screen.getAllByRole("link").some((link) => link.getAttribute("href")?.startsWith("/"))).toBe(true);
     expect(screen.getByText(/\d+ documentos?/)).toBeDefined();
   });
@@ -90,6 +92,7 @@ describe.each([
     render(<Page />);
     const navigator = within(screen.getByRole("navigation", { name: "Pasos de la guía" }));
     const article = within(screen.getByRole("article"));
+    expect(navigator.queryAllByRole("button").length).toBe(sections.length);
 
     for (const [step, heading] of sections) {
       fireEvent.click(navigator.getByRole("button", { name: step }));
@@ -103,6 +106,7 @@ describe.each([
       }
     }
 
+    expect(article.queryAllByRole("button", { name: "Siguiente" }).length).toBe(0);
     expect(article.getByRole("link", { name: "Buscar especialistas" }).getAttribute("href")).toBe("/especialistas");
     expect(article.getByRole("link", { name: next[0] }).getAttribute("href")).toBe(next[1]);
   });

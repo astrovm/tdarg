@@ -18,7 +18,7 @@ const FINAL_ACTIONS = [
 ];
 
 function renderGuide(references?: Array<{ id: number; title: string; url: string }>, finalActions = FINAL_ACTIONS) {
-  return render(
+  const view = render(
     <StepGuideLayout
       title="Guía"
       description="Descripción de la guía"
@@ -30,6 +30,10 @@ function renderGuide(references?: Array<{ id: number; title: string; url: string
       {(currentStep) => <p>Contenido del paso {currentStep}</p>}
     </StepGuideLayout>,
   );
+  const navigation = within(screen.getByRole("navigation", { name: "Pasos de la guía" }));
+  const stepButtons = navigation.queryAllByRole("button");
+  expect(stepButtons.length).toBe(STEPS.length);
+  return { ...view, stepButtons };
 }
 
 afterEach(() => {
@@ -39,11 +43,10 @@ afterEach(() => {
 describe("StepGuideLayout", () => {
   test("moves between steps with the buttons and the step list", async () => {
     const user = userEvent.setup();
-    renderGuide();
+    const { stepButtons } = renderGuide();
 
     expect(screen.getByText("Contenido del paso 1")).toBeDefined();
     expect((screen.getByRole("button", { name: /Anterior/ }) as HTMLButtonElement).disabled).toBe(true);
-    const stepButtons = within(screen.getByRole("navigation", { name: "Pasos de la guía" })).getAllByRole("button");
     expect(stepButtons.map((button) => button.getAttribute("aria-current"))).toEqual(["step", null, null]);
 
     await user.click(screen.getByRole("button", { name: /Siguiente/ }));
@@ -62,7 +65,7 @@ describe("StepGuideLayout", () => {
 
     await user.click(screen.getByRole("button", { name: /Paso 3/ }));
 
-    expect(screen.queryAllByRole("button", { name: /Siguiente/ })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /Siguiente/ }).length).toBe(0);
     expect(screen.getByRole("link", { name: "Buscar especialistas" }).getAttribute("href")).toBe(
       "/especialistas",
     );
@@ -77,8 +80,8 @@ describe("StepGuideLayout", () => {
 
     await user.click(screen.getByRole("button", { name: /Paso 3/ }));
 
-    expect(screen.queryAllByRole("button", { name: /Siguiente/ })).toHaveLength(0);
-    expect(container.querySelectorAll("article footer a")).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /Siguiente/ }).length).toBe(0);
+    expect(container.querySelectorAll("article footer a").length).toBe(0);
   });
 
   test("does not scroll an offscreen step on first render", () => {
