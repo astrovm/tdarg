@@ -46,14 +46,14 @@ async function mapSettled<T, R>(
   limit: number,
   fn: (item: T) => Promise<R>,
 ): Promise<PromiseSettledResult<R>[]> {
+  // Stryker disable next-line ArrayDeclaration: Workers overwrite the inserted string, or fulfilled() skips it when there are no items.
   const results: PromiseSettledResult<R>[] = [];
-  let next = 0;
+  const entries = items.entries();
 
   async function worker() {
-    while (next < items.length) {
-      const index = next++;
+    for (const [index, item] of entries) {
       try {
-        results[index] = { status: "fulfilled", value: await fn(items[index]) };
+        results[index] = { status: "fulfilled", value: await fn(item) };
       } catch (reason) {
         results[index] = { status: "rejected", reason };
       }

@@ -18,6 +18,7 @@ const navigationItems = [
   { href: "/comorbilidades", label: "Comorbilidades" },
 ];
 
+// Stryker disable StringLiteral: Focus and text color classes are visual details.
 const focusRing =
   "rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background";
 
@@ -42,7 +43,10 @@ export function Header() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    aria-current={active ? "page" : undefined}
+                    aria-current={
+                      // Stryker restore next-line StringLiteral
+                      active ? "page" : undefined
+                    }
                     className={cn(
                       focusRing,
                       "py-1",
@@ -69,7 +73,10 @@ export function Header() {
               aria-controls="mobile-menu"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              <span className="sr-only">{mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}</span>
+              <span className="sr-only">{
+                // Stryker restore next-line StringLiteral
+                mobileMenuOpen ? "Cerrar menú" : "Abrir menú"
+              }</span>
             </Button>
           </div>
         </div>
@@ -84,7 +91,10 @@ export function Header() {
                     <Link
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      aria-current={active ? "page" : undefined}
+                      aria-current={
+                        // Stryker restore next-line StringLiteral
+                        active ? "page" : undefined
+                      }
                       className={cn(
                         focusRing,
                         "flex min-h-11 items-center px-2",

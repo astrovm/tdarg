@@ -23,27 +23,23 @@ export function isPlaceholder(value?: string | null): boolean {
 }
 
 export function parsePhones(value?: string | null): Phone[] {
-  if (isPlaceholder(value)) {
+  if (value == null) {
     return [];
   }
 
-  return value!
-    .split("|")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((label) => {
-      // "(interno 4847)" is displayed but not dialed
-      const dialable = label.replace(/\(.*?\)/g, "");
-      const digits = dialable.replace(/\D/g, "");
-      const international = dialable.trim().startsWith("+");
+  return value.split("|").flatMap((part) => {
+    const label = part.trim();
+    // "(interno 4847)" is displayed but not dialed
+    const dialable = label.replace(/\(.*?\)/g, "").trim();
+    const digits = dialable.replace(/\D/g, "");
+    if (!digits) return [];
 
-      return {
-        label,
-        href: `tel:${international ? "+" : ""}${digits}`,
-        mobile: /^\+54\s*9/.test(dialable.trim()),
-      };
-    })
-    .filter((phone) => phone.href.length > "tel:".length);
+    return [{
+      label,
+      href: `tel:${dialable.startsWith("+") ? "+" : ""}${digits}`,
+      mobile: /^\+54\s*9/.test(dialable),
+    }];
+  });
 }
 
 // Argentine national numbers have 10 digits including the area code, and the area code is 11

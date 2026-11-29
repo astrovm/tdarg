@@ -32,6 +32,9 @@ describe("parsePhones", () => {
 
   test("returns no numbers for a placeholder", () => {
     expect(parsePhones("Consultar")).toEqual([]);
+    expect(parsePhones("")).toEqual([]);
+    expect(parsePhones(null)).toEqual([]);
+    expect(parsePhones(undefined)).toEqual([]);
   });
 });
 
@@ -41,6 +44,8 @@ describe("parsePhones details", () => {
       "tel:+541144528765",
     ]);
     expect(parsePhones("(interno 4847)")).toEqual([]);
+    expect(parsePhones("+")).toEqual([]);
+    expect(parsePhones(" | +54 11 5555-0000 | ").map((phone) => phone.href)).toEqual(["tel:+541155550000"]);
   });
 
   test("ignores a leading note in parentheses when dialing and detecting mobiles", () => {
@@ -51,6 +56,12 @@ describe("parsePhones details", () => {
 
   test("detects a mobile written without a space after +54", () => {
     expect(parsePhones("+549 11 5063-7542")[0]).toMatchObject({ href: "tel:+5491150637542", mobile: true });
+  });
+
+  test("only treats the number as international or mobile when the dialing text starts with +54", () => {
+    expect(parsePhones("Contacto +54 9 11 5555-0000")).toEqual([
+      { label: "Contacto +54 9 11 5555-0000", href: "tel:5491155550000", mobile: false },
+    ]);
   });
 });
 

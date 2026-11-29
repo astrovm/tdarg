@@ -27,6 +27,7 @@ const primaryLinks = [
   {
     href: "/precios",
     title: "Precios",
+    // Stryker disable next-line StringLiteral: Editorial description, not the navigation label or target.
     description: "Medicamentos, dosis, precio por mg y cobertura PMO del 40%.",
     icon: TrendingUp,
     tone: sectionAccent.prices,
@@ -34,6 +35,7 @@ const primaryLinks = [
   {
     href: "/especialistas",
     title: "Especialistas",
+    // Stryker disable next-line StringLiteral: Editorial description.
     description: "Profesionales por provincia, especialidad y cobertura.",
     icon: Stethoscope,
     tone: sectionAccent.specialists,
@@ -41,6 +43,7 @@ const primaryLinks = [
   {
     href: "/legislacion",
     title: "Legislación",
+    // Stryker disable next-line StringLiteral: Editorial description.
     description: "Receta física y cobertura de medicamentos.",
     icon: Scale,
     tone: sectionAccent.legislation,
@@ -52,6 +55,7 @@ const links = [
   {
     href: "/diagnostico",
     title: "Diagnóstico",
+    // Stryker disable next-line StringLiteral: Editorial description.
     description: "Señales, evaluación clínica y preparación de consulta.",
     icon: Brain,
     tone: sectionAccent.diagnosis,
@@ -59,6 +63,7 @@ const links = [
   {
     href: "/tratamientos",
     title: "Tratamientos",
+    // Stryker disable next-line StringLiteral: Editorial description.
     description: "Medicación, terapia y cambios de rutina.",
     icon: Heart,
     tone: sectionAccent.treatments,
@@ -66,6 +71,7 @@ const links = [
   {
     href: "/comorbilidades",
     title: "Comorbilidades",
+    // Stryker disable next-line StringLiteral: Editorial description.
     description: "Ansiedad, ánimo, sueño, autismo e impulsividad.",
     icon: Users,
     tone: sectionAccent.comorbidities,
@@ -110,7 +116,10 @@ export default async function HomePage() {
                       <CardHeader className="p-5">
                         <div className="flex items-start gap-3">
                           <div
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${item.tone}`}
+                            className={
+                              // Stryker disable next-line StringLiteral: Icon styling only.
+                              `flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${item.tone}`
+                            }
                           >
                             <Icon className="h-5 w-5" aria-hidden="true" />
                           </div>

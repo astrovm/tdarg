@@ -40,6 +40,7 @@ function MetricCard({
   );
 }
 
+// Stryker disable StringLiteral: The guide body expressions contain only spacing and visual styles.
 export default function ComorbiditiesPage() {
   return (
     <StepGuideLayout
@@ -213,11 +214,15 @@ export default function ComorbiditiesPage() {
   );
 }
 
+// Stryker restore StringLiteral
+
+// Stryker disable StringLiteral: Bibliographic copy is editorial. Still mutate the destination URLs.
 const comorbiditiesReferences: Reference[] = [
   {
     id: 1,
     title: "Primer Consenso Argentino sobre el manejo del Trastorno por Déficit de Atención e Hiperactividad en la adultez. Segunda parte",
     authors: "AAPB",
+    // Stryker restore next-line StringLiteral
     url: "/primer-consenso-argentino-tdah-2.pdf",
     description: "Vertex Rev Arg Psiquiatr. 2025",
     year: "2025",
@@ -226,6 +231,7 @@ const comorbiditiesReferences: Reference[] = [
     id: 2,
     title: "Primer Consenso Argentino sobre el manejo del Trastorno por Déficit de Atención e Hiperactividad en la adultez. Tercera parte",
     authors: "AAPB",
+    // Stryker restore next-line StringLiteral
     url: "/primer-consenso-argentino-tdah-3.pdf",
     description: "Vertex Rev Arg Psiquiatr. 2025",
     year: "2025",
@@ -234,6 +240,7 @@ const comorbiditiesReferences: Reference[] = [
     id: 3,
     title: "The World Federation of ADHD International Consensus Statement: 208 Evidence-based conclusions about the disorder",
     authors: "Stephen V. Faraone, Tobias Banaschewski, David Coghill et al.",
+    // Stryker restore next-line StringLiteral
     url: "/international-consensus-208-conclusions.pdf",
     description: "Datos sobre cuántas personas con TDAH tienen también otras condiciones.",
     year: "2021",

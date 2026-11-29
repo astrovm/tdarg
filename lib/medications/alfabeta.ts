@@ -76,17 +76,17 @@ export function extractStrength(offerName: string, productName: string): string 
 }
 
 function productsIn(html: string): AlfabetaProduct[] {
-  return [
-    ...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi),
-  ].flatMap(([, json]) => {
+  // Stryker disable next-line ArrayDeclaration: The inserted string cannot have an offer and is discarded by parseProductPage.
+  const products: AlfabetaProduct[] = [];
+  for (const [, json] of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       const data = JSON.parse(json) as AlfabetaProduct;
-      return data["@type"] === "Product" ? [data] : [];
+      if (data["@type"] === "Product") products.push(data);
     } catch {
       // Other structured data on the page that is not valid JSON
-      return [];
     }
-  });
+  }
+  return products;
 }
 
 // Every presentation on a product's price page that is still sold. Products
@@ -106,7 +106,8 @@ export function parseProductPage(
     const brand = (product.name ?? "").replace(/\s+/g, " ").trim();
     const laboratory = (product.brand?.name ?? "").trim() || "No especificado";
 
-    return (product.offers ?? []).flatMap((offer): Medication[] => {
+    if (product.offers == null) return [];
+    return product.offers.flatMap((offer): Medication[] => {
       const presentation = (offer.name ?? "").trim();
       // Alfa Beta writes prices as "193791.74"
       const price = Number(offer.price);

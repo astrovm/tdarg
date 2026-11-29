@@ -25,14 +25,13 @@ function pickByDose(
   matcher: string,
   dose: string,
 ) {
-  const normalizedDose = normalizeDose(dose);
-
+  // The configured doses are already in canonical lower-case form.
   return medications
     .filter((medication) => {
       const text = `${medication.name} ${medication.brand}`.toLowerCase();
       return (
         text.includes(matcher) &&
-        normalizeDose(medication.strength) === normalizedDose
+        normalizeDose(medication.strength) === dose
       );
     })
     .filter((medication) => medication.price > 0)

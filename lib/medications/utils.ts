@@ -86,7 +86,7 @@ function toDisplayCase(text: string) {
 // "RUBIFEN SR 20" -> "Rubifen SR", "RUBIFEN-10  COMP.X 30" -> "Rubifen".
 export function brandName(text: string) {
   const brand = text
-    .split(/[\s-]*\d|\s+(?:comp|caps?|c#ps?)\b/i)[0]
+    .split(/[\s-]*\d|\s(?:comp|caps?|c#ps?)\b/i)[0]
     .replace(/\s+/g, " ")
     .trim();
 
