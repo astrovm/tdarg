@@ -35,6 +35,7 @@ export function useGuideStep(totalSteps: number) {
       } else {
         url.searchParams.set(PARAM, String(target));
       }
+      // Stryker disable next-line StringLiteral: The browser ignores the legacy title argument.
       window.history.pushState(null, "", url);
       setCurrentStep(target);
     },

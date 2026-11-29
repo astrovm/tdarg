@@ -129,6 +129,7 @@ describe("brandName", () => {
   test("cuts at the presentation word even with no space before the dose", () => {
     expect(brandName("NALTREVA comp.x 120")).toBe("Naltreva");
     expect(brandName("RECIT CAP.X 7")).toBe("Recit");
+    expect(brandName("RECIT   CAP.X 7")).toBe("Recit");
     expect(brandName("RECIT C#P.X 7")).toBe("Recit");
     expect(brandName("RUBIFEN10")).toBe("Rubifen");
     expect(brandName("RUBIFEN - 10")).toBe("Rubifen");
