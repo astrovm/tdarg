@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -25,6 +25,18 @@ describe("SpecialistsPage", () => {
 
     await user.click(screen.getByRole("button", { name: `Ver 20 más (${specialists.length - 20} restantes)` }));
     expect(screen.getAllByRole("article")).toHaveLength(40);
+  });
+
+  test("updates the cards after filtering without duplicate identities", () => {
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<SpecialistsPage />);
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Rovere" } });
+      expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Dr. Osvaldo Rovere"]);
+      expect(errors.mock.calls.map((args) => String(args[0]))).toEqual([]);
+    } finally {
+      errors.mockRestore();
+    }
   });
 
   test.each(["Provincia", "Especialidad", "Buscar", "Limpiar filtros"])(

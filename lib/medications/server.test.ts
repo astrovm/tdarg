@@ -1,7 +1,7 @@
-import { afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
 
 import { ingredientPage, latin1Response, productPage } from "@/test/alfabeta-pages";
-import { cacheCalls } from "@/test/next-cache";
+import { cacheBoundary, cacheCalls } from "@/test/next-cache";
 
 import { getPrices, PRICES_REVALIDATE_SECONDS } from "./server";
 
@@ -39,15 +39,24 @@ function respondLikeAlfabeta(url: string | URL | Request): Response {
 
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 let warnSpy: ReturnType<typeof spyOn<typeof console, "warn">>;
+let errorSpy: ReturnType<typeof spyOn<typeof console, "error">>;
+let cacheSpy: ReturnType<typeof spyOn<typeof cacheBoundary, "beforeRead">> | undefined;
 
 beforeAll(() => {
   warnSpy = spyOn(console, "warn").mockImplementation(() => {});
-  spyOn(console, "error").mockImplementation(() => {});
+  errorSpy = spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterEach(() => {
   fetchSpy?.mockRestore();
+  cacheSpy?.mockRestore();
   warnSpy.mockClear();
+  errorSpy.mockClear();
+});
+
+afterAll(() => {
+  warnSpy.mockRestore();
+  errorSpy.mockRestore();
 });
 
 function warnings(): string[] {
@@ -129,6 +138,16 @@ describe("getPrices", () => {
     expect(down.updatedAt).toBe(good.updatedAt);
   });
 
+  test("serves stale prices and records a cache read failure without an Error object", async () => {
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: string | URL) =>
+      respondLikeAlfabeta(url)) as typeof fetch);
+    const good = await getPrices();
+    cacheSpy = spyOn(cacheBoundary, "beforeRead").mockImplementation(() => { throw 503; });
+
+    expect(await getPrices()).toEqual({ ...good, stale: true, error: "Unknown error" });
+    expect(errorSpy.mock.calls).toEqual([["Loading prices failed:", 503]]);
+  });
+
   test("shares one in-flight request between concurrent callers", async () => {
     fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: string | URL) =>
       respondLikeAlfabeta(url)) as typeof fetch);
@@ -195,6 +214,6 @@ describe("getPrices", () => {
 describe("price cache", () => {
   test("expires after PRICES_REVALIDATE_SECONDS, so prices are refreshed every hour", () => {
     expect(PRICES_REVALIDATE_SECONDS).toBe(3600);
-    expect(cacheCalls.map((call) => call.options)).toEqual([{ revalidate: PRICES_REVALIDATE_SECONDS }]);
+    expect(cacheCalls).toEqual([{ keys: ["alfabeta-prices-v1"], options: { revalidate: 3600 } }]);
   });
 });

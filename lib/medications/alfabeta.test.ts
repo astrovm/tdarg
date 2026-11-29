@@ -218,6 +218,17 @@ describe("parseProductPage", () => {
   test("returns nothing for a page without product data", () => {
     expect(parseProductPage("<html>Mantenimiento</html>", "modafinilo", DATE)).toEqual([]);
   });
+
+  test("skips broken structured data and products with no offers without losing later products", () => {
+    const html = `
+      <script type="application/ld+json">{broken</script>
+      <script type="application/ld+json">null</script>
+      <script type="application/ld+json">{"@type":"Product","offers":null}</script>
+      <script type="application/ld+json">{"@type":"Product","name":"Example"}</script>
+      ${productPage("VIGICER", "Beta", "modafinilo", [{ sku: "1", name: "200 mg comp.x 15", price: "5000" }])}
+    `;
+    expect(parseProductPage(html, "modafinilo", DATE).map((m) => m.code)).toEqual(["1"]);
+  });
 });
 
 describe("dedupeMedications", () => {

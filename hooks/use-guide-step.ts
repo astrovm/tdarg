@@ -6,7 +6,8 @@ const PARAM = "paso";
 
 function readStep(totalSteps: number) {
   const value = Number(new URLSearchParams(window.location.search).get(PARAM));
-  return Number.isInteger(value) && value >= 1 && value <= totalSteps ? value : 1;
+  // Step 1 is also the fallback for a missing or invalid parameter.
+  return Number.isInteger(value) && value >= 2 && value <= totalSteps ? value : 1;
 }
 
 // The current step lives in the URL (?paso=2) so it can be shared, survives a

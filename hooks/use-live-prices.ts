@@ -26,9 +26,10 @@ export function useLivePrices(initial: PriceSnapshot) {
           stale?: boolean
           error?: string
         }
-        if (body.data?.length) {
+        const data = body.data ?? []
+        if (data.length) {
           setFetched({
-            data: body.data,
+            data,
             updatedAt: body.timestamp ?? new Date().toISOString(),
             stale: Boolean(body.stale),
             error: body.error,

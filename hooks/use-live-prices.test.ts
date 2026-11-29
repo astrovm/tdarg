@@ -58,16 +58,18 @@ describe("useLivePrices", () => {
     expect(result.current.stale).toBe(true);
   });
 
-  test("keeps the initial state when the API has no prices", async () => {
-    fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({ data: [], stale: true }, { status: 503 }),
-    );
+  test.each([["empty", []], ["missing", undefined], ["null", null]] as const)(
+    "keeps the initial state when the API has no prices (%s)", async (_, data) => {
+      fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+        Response.json({ data, stale: true }, { status: 503 }),
+      );
 
-    const { result } = renderHook(() => useLivePrices(EMPTY));
+      const { result } = renderHook(() => useLivePrices(EMPTY));
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current).toEqual({ ...EMPTY, loading: false });
-  });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current).toEqual({ ...EMPTY, loading: false });
+    },
+  );
 
   test("keeps the initial state when the request fails", async () => {
     fetchSpy = spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));

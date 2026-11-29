@@ -23,6 +23,24 @@ describe("useGuideStep", () => {
     expect(renderHook(() => useGuideStep(4)).result.current.currentStep).toBe(1);
   });
 
+  test.each(["0", "-1", "1", "1.5", "text"])("uses the first step for ?paso=%s", (step) => {
+    window.history.replaceState(null, "", `/diagnostico?paso=${step}`);
+    expect(renderHook(() => useGuideStep(4)).result.current.currentStep).toBe(1);
+  });
+
+  test("resyncs a deep link and clamps future steps when the guide length changes", () => {
+    window.history.replaceState(null, "", "/diagnostico?paso=2&from=home#guide");
+    const { result, rerender } = renderHook(useGuideStep, { initialProps: 1 });
+    expect(result.current.currentStep).toBe(1);
+    rerender(3);
+    expect(result.current.currentStep).toBe(2);
+    act(() => result.current.goTo(8));
+    expect(result.current.currentStep).toBe(3);
+    act(() => result.current.goTo(1));
+    expect(window.location.search).toBe("?from=home");
+    expect(window.location.hash).toBe("#guide");
+  });
+
   test("goes to a step and writes it to the URL", () => {
     const { result } = renderHook(() => useGuideStep(4));
 

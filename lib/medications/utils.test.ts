@@ -132,6 +132,7 @@ describe("brandName", () => {
     expect(brandName("RECIT C#P.X 7")).toBe("Recit");
     expect(brandName("RUBIFEN10")).toBe("Rubifen");
     expect(brandName("RUBIFEN - 10")).toBe("Rubifen");
+    expect(brandName("   RECIT   ")).toBe("Recit");
   });
 });
 
@@ -156,6 +157,7 @@ describe("formatMedicationPresentation", () => {
       formatMedicationPresentation(medication({ brand: "X", presentation: text }));
 
     expect(presentation("RECIT XR10 SOBRES X 7")).toBe("Recit Xr10 Sobres x 7");
+    expect(presentation("   RECIT   SOBRES X123   ")).toBe("Recit Sobres x 123");
     expect(presentation("10 mg cáps.x 30")).toBe("Cápsulas x 30");
     expect(presentation("30 mg x 30 cáps.duras")).toBe("Cápsulas x 30");
     expect(presentation("54 mg comp.x 30")).toBe("Comprimidos x 30");
