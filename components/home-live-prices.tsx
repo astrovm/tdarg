@@ -2,32 +2,36 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import type { Medication } from "@/lib/medications/types";
-import { extractMg } from "@/lib/medications/utils";
 
 const TARGETS = [
   {
     label: "Ludoxa",
     matcher: "ludoxa",
-    doses: [30, 50, 70],
+    doses: ["30 mg", "50 mg", "70 mg"],
   },
   {
     label: "Concerta",
     matcher: "concerta",
-    doses: [18, 36, 54],
+    doses: ["18 mg", "36 mg", "54 mg"],
   },
 ];
+
+function normalizeDose(dose: string) {
+  return dose.toLowerCase().replace(/\s+/g, " ").trim();
+}
 
 function pickByDose(
   medications: Medication[],
   matcher: string,
-  dose: number,
+  dose: string,
 ) {
+  // The configured doses are already in canonical lower-case form.
   return medications
     .filter((medication) => {
       const text = `${medication.name} ${medication.brand}`.toLowerCase();
       return (
         text.includes(matcher) &&
-        extractMg(medication.strength) === dose
+        normalizeDose(medication.strength) === dose
       );
     })
     .filter((medication) => medication.price > 0)
@@ -73,7 +77,7 @@ export function HomeLivePrices({
                 <div className="grid grid-cols-3 gap-3">
                   {target.rows.map(({ dose, medication }) => (
                     <span key={dose} className="flex flex-col items-center leading-tight">
-                      <span className="text-xs text-muted-foreground">{dose} mg</span>
+                      <span className="text-xs text-muted-foreground">{dose}</span>
                       <span className="text-lg font-semibold text-foreground tabular-nums">
                         {medication ? formatCompactPrice(medication.price) : null}
                       </span>

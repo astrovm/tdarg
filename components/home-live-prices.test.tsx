@@ -13,10 +13,11 @@ describe("HomeLivePrices", () => {
           medication({ brand: "LUDOXA 30 mg", strength: "30 mg", price: 190776 }),
           medication({ code: "2", brand: "LUDOXA 30 mg", strength: "30 mg", price: 150400 }),
           medication({ code: "3", brand: "LUDOXA 30 mg", strength: "30 mg", price: 0 }),
-          medication({ code: "4", name: "metilfenidato", brand: "CONCERTA 54 MG", strength: " 54MG ", price: 99500 }),
+          medication({ code: "4", name: "metilfenidato", brand: "CONCERTA 54 MG", strength: " 54  MG ", price: 99500 }),
           medication({ code: "5", name: "metilfenidato", brand: "RITALINA 30 mg", strength: "30 mg", price: 10000 }),
           medication({ code: "6", brand: "LUDOXA 30 mg", strength: "30 mg/ml", price: 1000 }),
           medication({ code: "7", name: "metilfenidato", brand: "OTRA MARCA", strength: "54 mg", price: 1000 }),
+          medication({ code: "8", name: "metilfenidato", brand: "CONCERTA", strength: "54MG", price: 1000 }),
         ]}
       />,
     );

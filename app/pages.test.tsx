@@ -7,7 +7,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import * as server from "@/lib/medications/server";
 import { medication } from "@/test/fixtures";
 
-import LegislationPage from "./legislacion/page";
+import { metadata as comorbiditiesMetadata } from "./comorbilidades/layout";
+import { metadata as diagnosisMetadata } from "./diagnostico/layout";
+import { metadata as specialistsMetadata } from "./especialistas/layout";
+import LegislationPage, { metadata as legislationMetadata } from "./legislacion/page";
 import RootLayout, { metadata } from "./layout";
 import HomePage from "./page";
 import PricesPage, { metadata as pricesMetadata } from "./precios/page";
@@ -65,29 +68,54 @@ describe("HomePage", () => {
   });
 });
 
+async function renderHead(pathname: string, layoutMetadata: Metadata | null = null, pageMetadata: Metadata | null = null) {
+  // Next aliases this marker to an empty module in its server compiler.
+  mock.module("server-only", () => ({}));
+  const { accumulateMetadata, createSelectedMetadata } =
+    await import("next/dist/lib/metadata/resolve-metadata");
+  const resolved = await accumulateMetadata(
+    pathname,
+    // Next collects one entry per segment, including absent exports.
+    [[metadata, null], [layoutMetadata, null], [pageMetadata, null]],
+    Promise.resolve(pathname),
+    { trailingSlash: false, isStaticMetadataRouteFile: false },
+  );
+  const html = renderToStaticMarkup(
+    <html lang="es"><head>{createMetadataElements(createSelectedMetadata(resolved))}</head><body /></html>,
+  );
+  return new DOMParser().parseFromString(html, "text/html").head;
+}
+
+test("renders the site's default title, identity and icons", async () => {
+  const head = await renderHead("/");
+  expect(head.querySelector("title")?.textContent).toBe("Tdarg - TDAH en Argentina");
+  expect(head.querySelector('meta[name="description"]')?.getAttribute("content")).toMatch(/medicamentos.*especialistas.*legislación/i);
+  expect(head.querySelector('meta[name="keywords"]')?.getAttribute("content")).toMatch(/TDAH.*Argentina/);
+  for (const name of ["author", "creator", "publisher"]) {
+    expect(head.querySelector(`meta[name="${name}"]`)?.getAttribute("content")).toBe("Tdarg");
+  }
+  for (const rel of ["icon", "shortcut icon"]) {
+    expect(head.querySelector(`link[rel="${rel}"]`)?.getAttribute("href")).toBe("/favicon.svg");
+  }
+});
+
 test.each([
   ["/precios", null, pricesMetadata,
     "Precios de medicamentos para TDAH | Tdarg", /metilfenidato.*precio por mg.*cobertura/i],
   ["/tratamientos", treatmentsMetadata, null,
     "Tratamientos para el TDAH | Tdarg", /medicación.*terapia.*rutina/i],
+  ["/comorbilidades", comorbiditiesMetadata, null,
+    "Comorbilidades del TDAH | Tdarg", /ansiedad.*autismo/i],
+  ["/diagnostico", diagnosisMetadata, null,
+    "Cómo se diagnostica el TDAH | Tdarg", /evaluación clínica.*consulta/i],
+  ["/especialistas", specialistsMetadata, null,
+    "Especialistas en TDAH en Argentina | Tdarg", /provincia.*especialidad.*cobertura/i],
+  ["/legislacion", null, legislationMetadata,
+    "Legislación: receta y cobertura de medicamentos para TDAH | Tdarg", /receta.*cobertura PMO/i],
 ] satisfies Array<[string, Metadata | null, Metadata | null, string, RegExp]>)(
   "%s renders a route-specific title, description and absolute canonical URL",
   async (pathname, layoutMetadata, pageMetadata, title, description) => {
-    // Next aliases this marker to an empty module in its server compiler.
-    mock.module("server-only", () => ({}));
-    const { accumulateMetadata, createSelectedMetadata } =
-      await import("next/dist/lib/metadata/resolve-metadata");
-    const resolved = await accumulateMetadata(
-      pathname,
-      // Next collects one entry per segment, including absent exports.
-      [[metadata, null], [layoutMetadata, null], [pageMetadata, null]],
-      Promise.resolve(pathname),
-      { trailingSlash: false, isStaticMetadataRouteFile: false },
-    );
-    const html = renderToStaticMarkup(
-      <html lang="es"><head>{createMetadataElements(createSelectedMetadata(resolved))}</head><body /></html>,
-    );
-    const { head } = new DOMParser().parseFromString(html, "text/html");
+    const head = await renderHead(pathname, layoutMetadata, pageMetadata);
 
     expect(head.querySelector("title")?.textContent).toBe(title);
     expect(head.querySelector('meta[name="description"]')?.getAttribute("content")).toMatch(description);
@@ -113,7 +141,22 @@ describe("LegislationPage", () => {
     expect(screen.getByText("Por qué la cobertura no llega al 70%")).toBeDefined();
     expect(screen.getAllByText("Puntos clave")).toHaveLength(2);
     expect(screen.getByText("Circuito original:")).toBeDefined();
-    expect(screen.getByText(/^\d+ documentos$/)).toBeDefined();
+    const main = within(screen.getByRole("main"));
+    const lists = main.getAllByRole("list");
+    expect(lists.map((list) => within(list).getAllByRole("listitem").length)).toEqual([4, 5, 9]);
+    for (const label of ["Nación", "Jurisdicción local", "Farmacia/plataforma", "PMO", "Financiador", "Paciente"]) {
+      expect(main.getByText(label).textContent).toBe(label);
+    }
+    expect(within(lists[2]).getAllByRole("listitem").map((item) => item.id)).toEqual(
+      Array.from({ length: 9 }, (_, i) => `ref-${i + 1}`),
+    );
+    const sources = within(lists[2]).getAllByRole("link", { name: "Ver documento" });
+    expect(sources).toHaveLength(9);
+    expect(sources.map((link) => new URL(link.getAttribute("href") ?? "", "https://tdarg.com.ar").hostname)).toEqual([
+      "servicios.infoleg.gob.ar", "servicios.infoleg.gob.ar", "servicios.infoleg.gob.ar", "servicios.infoleg.gob.ar",
+      "www.argentina.gob.ar", "www.argentina.gob.ar", "normas.gba.gob.ar",
+      "boletinoficial.buenosaires.gob.ar", "www.argentina.gob.ar",
+    ]);
   });
 });
 

@@ -30,7 +30,7 @@ afterEach(() => {
 describe("GET /api/prices", () => {
   test("returns fresh prices with a shared cache header", async () => {
     spy = mockPrices({
-      data: [MEDICATION, { ...MEDICATION, code: "2", price: 0 }],
+      data: [MEDICATION, { ...MEDICATION, code: "2", price: 0 }, { ...MEDICATION, code: "3", price: 1 }],
       updatedAt: "2026-09-26T00:00:00.000Z",
       stale: false,
     });
@@ -44,9 +44,9 @@ describe("GET /api/prices", () => {
     );
     expect(body).toMatchObject({
       timestamp: "2026-09-26T00:00:00.000Z",
-      total: 2,
+      total: 3,
       stale: false,
-      stats: { total: 2, withPrice: 1 },
+      stats: { total: 3, withPrice: 2 },
     });
   });
 

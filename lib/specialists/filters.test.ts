@@ -42,7 +42,7 @@ describe("provinceOptions", () => {
 
   test("adds an option for specialists without a known province", () => {
     expect(provinceOptions([specialist({}), NO_PROVINCE]).at(-1)).toEqual({
-      value: UNKNOWN_PROVINCE,
+      value: "unknown",
       label: "Ubicación a confirmar",
       count: 1,
     });

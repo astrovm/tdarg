@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import specialists from "@/lib/specialists/data";
@@ -12,7 +12,7 @@ function resultCount() {
 
 async function choose(user: ReturnType<typeof userEvent.setup>, select: string, option: RegExp) {
   await user.click(screen.getByRole("combobox", { name: select }));
-  await user.click(await screen.findByRole("option", { name: option }));
+  await user.click(screen.getByRole("option", { name: option }));
 }
 
 describe("SpecialistsPage", () => {
@@ -23,9 +23,32 @@ describe("SpecialistsPage", () => {
     expect(screen.getAllByRole("article")).toHaveLength(20);
     expect(resultCount()).toBe(`${specialists.length} especialistas`);
 
-    await user.click(screen.getByRole("button", { name: /^Ver 20 más/ }));
+    await user.click(screen.getByRole("button", { name: `Ver 20 más (${specialists.length - 20} restantes)` }));
     expect(screen.getAllByRole("article")).toHaveLength(40);
   });
+
+  test.each(["Provincia", "Especialidad", "Buscar", "Limpiar filtros"])(
+    "returns to the first page after using %s",
+    async (filter) => {
+      const user = userEvent.setup();
+      render(<SpecialistsPage />);
+      await user.click(screen.getByRole("button", { name: /^Ver 20 más/ }));
+      expect(screen.getAllByRole("article")).toHaveLength(40);
+
+      if (filter === "Provincia") {
+        await choose(user, "Provincia", /^CABA \(/);
+      } else if (filter === "Especialidad") {
+        await choose(user, "Especialidad", /^Psiquiatra \(/);
+      } else if (filter === "Buscar") {
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: " " } });
+      } else {
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzzz" } });
+        await user.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+      }
+
+      expect(screen.getAllByRole("article")).toHaveLength(20);
+    },
+  );
 
   test("filters by province, including specialists in two provinces", async () => {
     const user = userEvent.setup();
@@ -46,6 +69,7 @@ describe("SpecialistsPage", () => {
     await choose(user, "Provincia", /^Ubicación a confirmar/);
 
     expect(resultCount()).toBe("1 especialista con ubicación a confirmar");
+    expect(screen.queryAllByRole("button", { name: /^Ver \d+ más/ })).toHaveLength(0);
     const card = screen.getByRole("article");
     expect(within(card).getByText("Dra. Valeria Berlin")).toBeDefined();
     expect(within(card).getByRole("link", { name: /WhatsApp/ }).getAttribute("href")).toBe(
@@ -76,7 +100,7 @@ describe("SpecialistsPage", () => {
 
     await user.type(screen.getByRole("searchbox"), "Rovere");
 
-    expect(within(screen.getByRole("article")).queryByText(/^Consult/)).toBeNull();
+    expect(within(screen.getByRole("article")).queryAllByText(/^Consult/)).toHaveLength(0);
   });
 
   test("filters by specialty and clears filters when nothing matches", async () => {
@@ -131,6 +155,6 @@ describe("SpecialistsPage", () => {
 
     await user.clear(screen.getByRole("searchbox"));
     await user.type(screen.getByRole("searchbox"), "Rovere");
-    expect(within(screen.getByRole("article")).queryByText("Solo niños")).toBeNull();
+    expect(within(screen.getByRole("article")).queryAllByText("Solo niños")).toHaveLength(0);
   });
 });
