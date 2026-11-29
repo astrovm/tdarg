@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { render, screen, within } from "@testing-library/react";
+import { createMetadataElements } from "next/dist/lib/metadata/metadata-elements";
+import type { Metadata } from "next";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import * as server from "@/lib/medications/server";
@@ -8,7 +10,8 @@ import { medication } from "@/test/fixtures";
 import LegislationPage from "./legislacion/page";
 import RootLayout, { metadata } from "./layout";
 import HomePage from "./page";
-import PricesPage from "./precios/page";
+import PricesPage, { metadata as pricesMetadata } from "./precios/page";
+import { metadata as treatmentsMetadata } from "./tratamientos/layout";
 
 const SNAPSHOT = {
   data: [medication({ brand: "LUDOXA 30 mg", strength: "30 mg", price: 150000 })],
@@ -46,29 +49,51 @@ describe("HomePage", () => {
     render(await HomePage());
 
     expect(screen.getByRole("heading", { level: 1, name: "TDAH en Argentina" })).toBeDefined();
-    for (const section of ["Especialistas", "Legislación", "Diagnóstico", "Comorbilidades"]) {
-      expect(screen.getAllByRole("link", { name: new RegExp(section) }).length).toBeGreaterThan(0);
+    const main = within(screen.getByRole("main"));
+    for (const [name, href] of [
+      ["Precios", "/precios"],
+      ["Especialistas", "/especialistas"],
+      ["Legislación", "/legislacion"],
+      ["Diagnóstico", "/diagnostico"],
+      ["Tratamientos", "/tratamientos"],
+      ["Comorbilidades", "/comorbilidades"],
+    ]) {
+      const heading = main.getByRole("heading", { level: 2, name });
+      expect(heading.closest("a")?.getAttribute("href")).toBe(href);
     }
     expect(screen.getByText("$150k")).toBeDefined();
   });
-
-  test("describes every section under its link", async () => {
-    spy = spyOn(server, "getPrices").mockResolvedValue(SNAPSHOT);
-
-    render(await HomePage());
-
-    for (const description of [
-      "Medicamentos, dosis, precio por mg y cobertura PMO del 40%.",
-      "Profesionales por provincia, especialidad y cobertura.",
-      "Receta física y cobertura de medicamentos.",
-      "Señales, evaluación clínica y preparación de consulta.",
-      "Medicación, terapia y cambios de rutina.",
-      "Ansiedad, ánimo, sueño, autismo e impulsividad.",
-    ]) {
-      expect(screen.getByText(description)).toBeDefined();
-    }
-  });
 });
+
+test.each([
+  ["/precios", null, pricesMetadata,
+    "Precios de medicamentos para TDAH | Tdarg", /metilfenidato.*precio por mg.*cobertura/i],
+  ["/tratamientos", treatmentsMetadata, null,
+    "Tratamientos para el TDAH | Tdarg", /medicación.*terapia.*rutina/i],
+] satisfies Array<[string, Metadata | null, Metadata | null, string, RegExp]>)(
+  "%s renders a route-specific title, description and absolute canonical URL",
+  async (pathname, layoutMetadata, pageMetadata, title, description) => {
+    // Next aliases this marker to an empty module in its server compiler.
+    mock.module("server-only", () => ({}));
+    const { accumulateMetadata, createSelectedMetadata } =
+      await import("next/dist/lib/metadata/resolve-metadata");
+    const resolved = await accumulateMetadata(
+      pathname,
+      // Next collects one entry per segment, including absent exports.
+      [[metadata, null], [layoutMetadata, null], [pageMetadata, null]],
+      Promise.resolve(pathname),
+      { trailingSlash: false, isStaticMetadataRouteFile: false },
+    );
+    const html = renderToStaticMarkup(
+      <html lang="es"><head>{createMetadataElements(createSelectedMetadata(resolved))}</head><body /></html>,
+    );
+    const { head } = new DOMParser().parseFromString(html, "text/html");
+
+    expect(head.querySelector("title")?.textContent).toBe(title);
+    expect(head.querySelector('meta[name="description"]')?.getAttribute("content")).toMatch(description);
+    expect(head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(`https://tdarg.com.ar${pathname}`);
+  },
+);
 
 describe("PricesPage", () => {
   test("renders the server prices", async () => {

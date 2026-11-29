@@ -27,6 +27,14 @@ describe("sitemap", () => {
       pagePaths().map((route) => `https://tdarg.com.ar${route}`).toSorted()
     );
   });
+
+  test("uses valid sitemap change-frequency values for every route", () => {
+    // https://www.sitemaps.org/protocol.html#changefreqdef
+    const allowed = ["always", "hourly", "daily", "weekly", "monthly", "yearly", "never"];
+    for (const { changeFrequency } of sitemap()) {
+      expect(allowed).toContain(changeFrequency ?? "");
+    }
+  });
 });
 
 describe("robots", () => {

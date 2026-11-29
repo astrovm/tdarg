@@ -13,6 +13,7 @@ export type PageHeroProps = {
   descriptionClassName?: string;
 };
 
+// Stryker disable StringLiteral: These literals are Tailwind layout and color classes.
 export function PageHero({
   title,
   description,

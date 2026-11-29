@@ -17,6 +17,8 @@ const config = {
     bunArgs: ["--timeout", "60000"],
   },
   coverageAnalysis: "perTest",
+  // Keep StringLiteral enabled for links, metadata and other behavior. Use
+  // local Stryker directives to skip only editorial text and visual styles.
   reporters: ["clear-text", "progress", "json"],
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
   // A mutant that loops forever is stopped and counted as timed out.

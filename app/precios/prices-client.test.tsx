@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { PriceSnapshot } from "@/lib/medications/types";
@@ -28,6 +28,8 @@ const MEDICATIONS = [
   }),
   medication({ code: "5", name: "atomoxetina", brand: "RECIT 40 MG CAPS.X 28", strength: "40 mg", price: 80000 }),
   medication({ code: "6", name: "modafinilo", brand: "MODIALEX 100 MG COMP.X 30", strength: "100 mg", price: 60000 }),
+  medication({ code: "7", name: "armodafinilo", brand: "ARMOTEST", strength: "Sin dosis" }),
+  medication({ code: "8", name: "bupropion", brand: "BUPROTEST", strength: "150 mg" }),
 ];
 
 const SNAPSHOT: PriceSnapshot = {
@@ -44,8 +46,9 @@ function brandsIn(heading: string) {
 }
 
 async function choose(user: ReturnType<typeof userEvent.setup>, select: string, option: string) {
-  await user.click(screen.getByRole("combobox", { name: select }));
-  await user.click(await screen.findByRole("option", { name: option }));
+  const trigger = screen.getByRole("combobox", { name: select });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  await user.click(screen.getByRole("option", { name: option }));
 }
 
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">> | undefined;
@@ -84,14 +87,20 @@ describe("PricesClient", () => {
     expect(within(modialex).getAllByText(/^-40%: \$\s36\.000$/).length).toBeGreaterThan(0);
   });
 
-  test("searches by name, brand or laboratory", async () => {
-    const user = userEvent.setup();
+  test.each([
+    ["  METILFENIDATO  ", ["Ritalina 10 mg", "Concerta 54 mg"]],
+    ["  cOnCeRtA  ", ["Concerta 54 mg"]],
+    ["  nOVARTIS  ", ["Ritalina 10 mg"]],
+  ])("searches for %j by ingredient, brand or laboratory", (query, expected) => {
     render(<PricesClient initial={SNAPSHOT} />);
 
-    await user.type(screen.getByRole("searchbox"), "novartis");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: query } });
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByText("Ritalina 10 mg")).toBeDefined();
+    expect(brandsIn("metilfenidato")).toEqual(expected);
+    expect(screen.getAllByRole("listitem")).toHaveLength(expected.length);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Estimulantes",
+    ]);
   });
 
   test("filters by ingredient and dose", async () => {
@@ -100,7 +109,7 @@ describe("PricesClient", () => {
 
     await choose(user, "Medicamento", "lisdexanfetamina");
     expect(brandsIn("lisdexanfetamina")).toEqual(["Ludoxa 30 mg", "Ludoxa 50 mg"]);
-    expect(screen.queryByText("Concerta 54 mg")).toBeNull();
+    expect(Boolean(screen.queryByText("Concerta 54 mg"))).toBe(false);
 
     await choose(user, "Dosis", "50 mg");
     expect(brandsIn("lisdexanfetamina")).toEqual(["Ludoxa 50 mg"]);
@@ -108,6 +117,49 @@ describe("PricesClient", () => {
     // A dose that the new ingredient does not have falls back to all doses
     await choose(user, "Medicamento", "metilfenidato");
     expect(brandsIn("metilfenidato")).toEqual(["Ritalina 10 mg", "Concerta 54 mg"]);
+
+    await choose(user, "Medicamento", "Todos los medicamentos");
+    expect(screen.getByRole("combobox", { name: "Dosis" }).textContent).toBe("Todas las dosis");
+    expect(screen.getAllByRole("listitem")).toHaveLength(MEDICATIONS.length);
+  });
+
+  test("does not confuse modafinilo with armodafinilo", async () => {
+    const user = userEvent.setup();
+    render(<PricesClient initial={SNAPSHOT} />);
+
+    await choose(user, "Medicamento", "modafinilo");
+
+    expect(brandsIn("modafinilo")).toEqual(["Modialex 100 mg"]);
+    expect(Boolean(screen.queryByRole("heading", { name: "armodafinilo" }))).toBe(false);
+  });
+
+  test("orders ingredients and offers only distinct numeric doses", async () => {
+    render(<PricesClient initial={{
+      ...SNAPSHOT,
+      data: [
+        ...MEDICATIONS.toReversed(),
+        medication({ ...MEDICATIONS[0], code: "duplicate-dose" }),
+      ],
+    }} />);
+
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "lisdexanfetamina", "metilfenidato", "atomoxetina", "modafinilo", "armodafinilo", "bupropion",
+    ]);
+    const ingredient = screen.getByRole("combobox", { name: "Medicamento" });
+    expect(ingredient.textContent).toBe("Todos los medicamentos");
+    await act(async () => { fireEvent.keyDown(ingredient, { key: "Enter" }); });
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Todos los medicamentos", "lisdexanfetamina", "metilfenidato", "atomoxetina",
+      "modafinilo", "armodafinilo", "bupropion",
+    ]);
+    await act(async () => { fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" }); });
+
+    const dose = screen.getByRole("combobox", { name: "Dosis" });
+    expect(dose.textContent).toBe("Todas las dosis");
+    await act(async () => { fireEvent.keyDown(dose, { key: "Enter" }); });
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Todas las dosis", "10 mg", "30 mg", "40 mg", "50 mg", "54 mg", "100 mg", "150 mg",
+    ]);
   });
 
   test("sorts by price per mg and by name", async () => {
@@ -120,6 +172,39 @@ describe("PricesClient", () => {
     await choose(user, "Ordenar por", "Nombre");
     expect(brandsIn("lisdexanfetamina")).toEqual(["Ludoxa 30 mg", "Ludoxa 50 mg"]);
     expect(brandsIn("metilfenidato")).toEqual(["Concerta 54 mg", "Ritalina 10 mg"]);
+  });
+
+  test("uses brand and numeric dose to break price-per-mg ties and puts unknown costs last", async () => {
+    const user = userEvent.setup();
+    render(<PricesClient initial={{
+      ...SNAPSHOT,
+      data: [
+        medication({ code: "1", brand: "ZETA", strength: "10 mg", price: 100 }),
+        medication({ code: "2", brand: "ÁLAMO", strength: "50 mg", price: 15000, presentation: "x 30" }),
+        medication({ code: "3", brand: "BETA", strength: "10 mg", price: 3000, presentation: "x 30" }),
+        medication({ code: "4", brand: "ALAMO", strength: "30 mg", price: 9000, presentation: "x 30" }),
+        medication({ code: "5", brand: "DELTA", strength: "10 mg", price: 1500, presentation: "x 30" }),
+        medication({ code: "6", brand: "ALAMO", strength: "Sin dosis", price: 200 }),
+      ],
+    }} />);
+
+    await choose(user, "Ordenar por", "Menor precio por mg");
+    expect(brandsIn("lisdexanfetamina")).toEqual([
+      "Delta 10 mg", "Alamo 30 mg", "Álamo 50 mg", "Beta 10 mg", "Alamo Sin dosis", "Zeta 10 mg",
+    ]);
+
+    await choose(user, "Ordenar por", "Nombre");
+    expect(brandsIn("lisdexanfetamina")).toEqual([
+      "Alamo Sin dosis", "Alamo 30 mg", "Álamo 50 mg", "Beta 10 mg", "Delta 10 mg", "Zeta 10 mg",
+    ]);
+  });
+
+  test("shows the full price as whole pesos and the cost per mg with cents", () => {
+    render(<PricesClient initial={SNAPSHOT} />);
+
+    const row = screen.getByText("Concerta 54 mg").closest("li");
+    expect(row?.textContent).toMatch(/\$\s100\.000(?![\d,])/);
+    expect(row?.textContent).toMatch(/\$\s61,73/);
   });
 
   test("says when nothing matches the search", async () => {
@@ -144,6 +229,7 @@ describe("PricesClient", () => {
     render(<PricesClient initial={{ data: [], updatedAt: SNAPSHOT.updatedAt, stale: true }} />);
 
     expect(screen.getByText("Cargando precios...")).toBeDefined();
+    expect(Boolean(screen.queryByRole("link", { name: "Alfa Beta" }))).toBe(false);
     expect(await screen.findByText("Concerta 54 mg")).toBeDefined();
   });
 

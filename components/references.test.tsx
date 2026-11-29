@@ -25,6 +25,7 @@ describe("References", () => {
     expect(screen.getByText("Pérez.")).toBeDefined();
     expect(screen.getByText("(2024)")).toBeDefined();
     expect(screen.getByText("Revisión clínica")).toBeDefined();
+    expect(screen.getAllByRole("listitem").map((ref) => ref.id)).toEqual(["ref-1", "ref-2"]);
     const links = screen.getAllByRole("link", { name: "Ver documento" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["https://example.org/guia"]);
   });
