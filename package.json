@@ -30,7 +30,7 @@
     "@eslint/compat": "^2.1.1",
     "@happy-dom/global-registrator": "^21.0.0",
     "@hughescr/stryker-bun-runner": "1.8.3",
-    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
