@@ -30,7 +30,7 @@
     "@eslint/compat": "^2.1.1",
     "@happy-dom/global-registrator": "^21.0.0",
     "@hughescr/stryker-bun-runner": "1.9.0",
-    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/core": "10.3.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -47,7 +47,9 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "overrides": {
-    "minimatch@^10": "11.0.3",
+    "cross-spawn@^7": "7.1.1",
+    "ws@^8": "8.23.4",
+    "minimatch@^10": "11.0.31",
     "qs": "6.17.2",
     "minimatch@^3": "file:./tools/minimatch-3-compat"
   }
